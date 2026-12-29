@@ -559,10 +559,11 @@ const masks=new Map;function mask(text,w,h){const k=text+w+'x'+h;if(masks.has(k)
  const{L,W,s}=best;c.width=Math.ceil((W+24)*s);c.height=Math.ceil((L.length*108+24)*s);x.scale(s,s);x.font=font(100);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='alphabetic';L.forEach((l,i)=>x.fillText(l,c.width/s/2,12+i*108+79));const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,c);flat3(gl.TEXTURE_2D,[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],...EDGE()]);const o={t,half:[c.width/w/2,c.height/h/2]};masks.set(k,o);return o}
 /* ---------- one animation: the time of GlassRenderer ---------- */
 const EYE=14,HEAL=.9,TURN=.3,tall0=a=>.36+.14*cl((1.3-a)/.8);
+const dice=()=>Math.floor(Math.random()*1e6);
 class World{
  constructor(s,opt={}){this.s=s;this.opt=opt;this.seed=s.seed;this.last=null;this.whole();if(opt.t0!==undefined){this.time=opt.t0;this.clock=Math.max(0,opt.t0-1.5)*s.speed;this.turn=this.clock*TURN}}
  whole(){this.time=-this.s.wait;this.clock=this.turn=0;this.back=null;this.f=null}
- again(seed){if(this.pat)this.last=this.pat.part;this.seed=seed??this.seed*31+17&65535;this.whole()}
+ again(seed){if(this.pat)this.last=this.pat.part;this.seed=seed??dice();this.whole()}
  cut(aspect){this.aspect=aspect;const s=this.s,r=rng(this.seed),q=rng(this.seed+1),g=rng(this.seed+2),h=2*EYE*tall0(aspect)*1.01,th=s.thick/10;
   if(this.opt.one){this.pat={pieces:[0],splinters:[],hit:[-3,-2],part:[0,0]};this.size=[h*aspect,h];this.sh=[shard(cornersOff([[-2.6,-1.3],[-.4,-2.3],[2.2,-1.5],[2.9,.7],[.6,2.2],[-2.1,1.5]],q),th,q)];this.main=1}
   else{this.size=[h*aspect,h];this.pat=cracks(this.size,Math.round(s.pieces),46,this.last,r);this.main=this.pat.pieces.length;this.sh=[...this.pat.pieces.map(p=>cornersOff(p,q)),...this.pat.splinters].map(p=>shard(p,th,q));this.f=new Flight(this.sh,this.main,false,this.pat.hit,s.empty,s.force,g);if(this.time>0)this.f.advance(this.time,this.clock);if(this.back){this.f.begin(this.back.d);this.f.fly(this.back.age)}}
@@ -631,7 +632,7 @@ const R=(k,l,a,b,i)=>({k,l,a,b,i}),C=(k,l)=>({k,l,t:1}),O=(k,l,o)=>({k,l,o}),B=(
 const COLORS=THEMES.map(t=>t[0]),SEED=R('seed','Seed',1,60,1),AGAIN=B('Break a new pane',d=>d.world.again());
 const RECUT=['pieces','thick','empty'],REPLAY=['seed','force'];
 const DEMOS={
-hero:{hero:1,s:{},c:[],o:{t0:9.5}},
+hero:{hero:1,s:{},c:[]},
 play:{s:{},o:{},c:[TX('text','Text'),O('theme','Color',COLORS),R('thick','Thickness, cm',.5,4,.1),R('pieces','Pieces',30,90,1),R('empty','Empty center',.4,1.6,.1),R('force','Force of the hit',.3,2,.1),R('rainbow','Rainbow',0,6,.1),R('beams','Light through the glass',0,2.5,.1),R('blur','Depth blur',0,2,.1),AGAIN]},
 breaking:{s:{rate:.1,wait:.05,glue:0},o:{end:1.3},c:[R('rate','Speed of time',.02,1,.02),R('force','Force of the hit',.3,2,.1),R('dust','Dust',0,3,.1),AGAIN]},
 comeback:{s:{ret:7},o:{t0:19},c:[R('ret','Time to return, seconds',2,12,.5),AGAIN]},
@@ -664,7 +665,7 @@ const seen=new IntersectionObserver(es=>es.forEach(e=>{const d=live.find(d=>d.c=
 function size(d){const r=d.c.getBoundingClientRect();let k=Math.min(devicePixelRatio||1,1.5);if(!d.f)k=Math.min(k,Math.sqrt(8e5*quality/Math.max(1,r.width*r.height)));const w=Math.max(2,Math.round(r.width*k)),h=Math.max(2,Math.round(r.height*k));if(d.c.width!==w||d.c.height!==h){d.c.width=w;d.c.height=h}}
 const start=()=>$$('[data-demo]').forEach(el=>{const name=el.dataset.demo,def=DEMOS[name],c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',$('figcaption',el)?.textContent||'Live animation of breaking glass that shows the text Hello World');if(def.f)c.className='flat';
  if(!def.f&&!glOK){if(name!=='hero'){const p=document.createElement('p');p.style.padding='16px 18px';p.textContent='This live demo needs WebGL 2 with float textures, which this browser does not offer.';el.prepend(p)}return}
- el.prepend(c);const d={c,x:c.getContext('2d'),s:{...(def.f?{}:DEF),...def.s},f:def.f&&name,room:def.room,o:def.o,v:0,dirty:1};live.push(d);
+ el.prepend(c);const d={c,x:c.getContext('2d'),s:{...(def.f?{}:DEF),...def.s,...(def.hero?{seed:dice()}:{})},f:def.f&&name,room:def.room,o:def.hero?{t0:mix(paused?6:-1.5,18,Math.random())}:def.o,v:0,dirty:1};live.push(d);
  if(def.c.length){const box=document.createElement('div');box.className='ctl';const change=(k,v)=>{d.s[k]=v;d.dirty=1;const W=d.world;if(!W||!W.sh)return;if(RECUT.includes(k))W.cut(W.aspect);if(REPLAY.includes(k))W.again(d.s.seed)};
   def.c.forEach(k=>{if(typeof k.b==='function'){const b=document.createElement('button');b.className='act';b.textContent=k.l;b.onclick=()=>{if(d.world){k.b(d);d.dirty=1}};return box.append(b)}const l=document.createElement('label');l.append(k.l);let i;
   if(k.o){i=document.createElement('select');Object.entries(k.o).sort((a,b)=>a[0]-b[0]).forEach(([q,o])=>i.add(new Option(o,+q)));i.value=d.s[k.k];i.onchange=()=>change(k.k,+i.value);l.append(i)}
